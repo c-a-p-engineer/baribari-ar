@@ -85,7 +85,7 @@ function resolveCoin(im,dict,hashDict){
  const p=coinDetect(im);if(!p)return null;const el=refineEllipse(im,p);if(el)p.ellipse=el;
  if(dict.length){const m=matchOfficial(im,p,dict);if(m?.first){p.match=m.first;p.margin=m.margin;p.alternatives=m.top.filter((q,i,ar)=>ar.findIndex(r=>r.name===q.name&&r.side===q.side)===i).slice(0,4)}}
  if(hashDict?.length){const m=matchHash(im,p,hashDict);if(m?.first&&m.first.score<=.33&&m.margin>=.012){const q=m.first,all=dict.filter(e=>e.detail===q.detail&&e.side===q.side),check=all.length?matchOfficial(im,p,all):null;
- if(check?.first?.score<=.285){p.verified={...check.first,hashScore:q.score,hashMargin:m.margin,rotation:q.shift*TAU/24-(q.geometry?.axis||0)};p.alternatives=[p.verified,...(p.alternatives||[]).filter(x=>x.name!==q.name||x.side!==q.side)].slice(0,4)}}}
+ if(check?.first?.score<=.285){p.verified={...check.first,hashScore:q.score,hashMargin:m.margin,rotation:q.shift*TAU/24-(q.geometry?.axis||0),cropScale:q.geometry?.scale||1};p.alternatives=[p.verified,...(p.alternatives||[]).filter(x=>x.name!==q.name||x.side!==q.side)].slice(0,4)}}}
  return p
 }
 const RAW_CATALOG=typeof BARIBARI_CATALOG!=='undefined'?BARIBARI_CATALOG:[{"name":"コブランボー","side":"O","detail":"https://toy.bandai.co.jp/ja/series/bariba_reverse/coin/detail.php?s=item05&n=11","v":["PlEIEgAAAAAAAAABCiAqPEUJBwAAAAAAAAABAg9cXS0YDAIAAAMCAAAEBAg6DxULCAIFAwICAAAAAgIBAAAAChMOAwMDJiM2","QU8LFAAAAAAAAAAADhooQEEJAwAAAAAAAAABBAxhZyYbCwEAAAQCAAAGAw0vFBILCwIGAwICAAAAAQECAAAACxAOAwUDKik1","QFAMFgAAAAAAAAAADRgpPT4OCQEAAAEAAAACAw5YZx0WBQAAAA8DAAAGCCMeFBUHDAQGAgICAQEBBAIBAAAABxANBgQDJisu"]},{"name":"コブランボー","side":"X","detail":"https://toy.bandai.co.jp/ja/series/bariba_reverse/coin/detail.php?s=item05&n=11","v":["J2sOAAAAAAAGDwMLBAwsME4VAAAABgcHDAAHFgolIyIFAQAAHiIGBQAINxoPFAMTEg0GAAAADQYKCAcDBAMBEAcHCAMHMi46","K2QPAAAAAAAFEAAKBAwyLEQSAAAACAsGDAAHHAwpHCACAAAAJy4EBAMHLBoUEgMTEQoGAAAAEQYKBgcDAgECEwcFBgMFKzQ4","KVoSAAAAAAAIEQMMAww0N0kOAgAACwoHCAAHHQ4bEBMEAAAAKDcFAw4JOBsICgUQDgoHAAAAEAILCgcCBAQCDgYEBwUBKjU3"]}];
@@ -134,7 +134,7 @@ function takeArtwork(p){
 }
 function receive(r){if(mode!=='camera'&&mode!=='photo')return;const now=performance.now();if(!r){if(mode==='photo'||now-seenAt>1050){tracking=null;streak=0;selected='';chargeAt=0;activeKey='';if(!effect||now-effect.t>3000)effect=null;hint(mode==='photo'?'丸い絵柄のコインを見つけられなかったよ':'コインをカメラにかざしてね')}return}
  const identity=pickIdentity(r),key=identity?identity.name+identity.side:'unknown:'+r.type;
- const el=r.ellipse||{rx:r.r,ry:r.r,axis:0},min=Math.min(scratch.width,scratch.height);
+ const el=r.ellipse||{rx:r.r,ry:r.r,axis:0},min=Math.min(scratch.width,scratch.height);if(identity?.cropScale){const a=Math.max(el.rx,Math.min(r.r*1.12,r.r*identity.cropScale));el.ry*=a/el.rx;el.rx=a}
  const next={x:r.x/scratch.width,y:r.y/scratch.height,r:r.r/min,rx:el.rx/min,ry:el.ry/min,axis:el.axis,orientation:identity?.rotation||0,type:r.type,key,identity,alternatives:r.alternatives||[],score:r.score};
  const consistent=tracking&&tracking.key===key&&Math.hypot(tracking.x-next.x,tracking.y-next.y)<.15;
  tracking=consistent?{...next,x:tracking.x*.4+next.x*.6,y:tracking.y*.4+next.y*.6,r:tracking.r*.4+next.r*.6}:next;seenAt=now;
